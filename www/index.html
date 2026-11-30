@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gestion Commerce</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--tx:#1b1f24;--mut:#6b7280;--pri:#0f766e;--bd:#e3e6ea;--bad:#b91c1c;--ok:#15803d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1316;--card:#1a2025;--tx:#e8ebee;--mut:#9aa3ad;--pri:#2dd4bf;--bd:#2b333a;--bad:#f87171;--ok:#4ade80}}
+:root[data-theme="dark"]{--bg:#0f1316;--card:#1a2025;--tx:#e8ebee;--mut:#9aa3ad;--pri:#2dd4bf;--bd:#2b333a;--bad:#f87171;--ok:#4ade80}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px system-ui,sans-serif;padding-bottom:70px}
+header{padding:14px 16px;font-weight:700;font-size:18px}
+main{padding:0 12px 12px;max-width:700px;margin:auto}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.k{color:var(--mut);font-size:13px}.v{font-size:20px;font-weight:700}
+input,select,button{font:inherit;padding:10px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);width:100%;margin:4px 0}
+button{background:var(--pri);color:#fff;border:0;font-weight:600;cursor:pointer}
+button.s{background:none;color:var(--bad);width:auto;padding:4px 8px;border:1px solid var(--bd)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd)}
+.row:last-child{border:0}
+.bad{color:var(--bad)}.ok{color:var(--ok)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{background:none;color:var(--mut);border-radius:0;margin:0;font-size:13px;border:0}
+nav button.on{color:var(--pri)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:600px}th{font-size:12px;color:var(--mut);text-align:left;padding:4px}td{padding:2px}td input{margin:0;padding:8px;min-width:80px}td:first-child input{min-width:150px}#pz{display:none}@media print{body{background:#fff!important;color:#000;padding:0}header,main,nav{display:none!important}#pz{display:block;color:#000;font:14px system-ui,sans-serif}#pz table{min-width:0;width:100%;border-collapse:collapse}#pz th,#pz td{border:1px solid #888;padding:6px;text-align:left;color:#000;font-size:13px}}</style>
+</head>
+<body>
+<header>Gestion Commerce</header>
+<main id="app"></main>
+<div id="pz"></div>
+<nav id="nav"></nav>
+<script>
+var KEY="gc_data_v1",S={p:[],m:[]},tab="dash",per="month";
+try{var raw=localStorage.getItem(KEY);if(raw)S=JSON.parse(raw)}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function f(n){return (Math.round(n*100)/100).toLocaleString("fr-FR")+" DA"}
+function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function prod(i){return S.p.find(function(x){return x.id===i})}
+var TABS=[["dash","Accueil"],["stock","Stock"],["mvt","Mouvements"],["ben","Bénéfices"]];
+function nav(){document.getElementById("nav").innerHTML=TABS.map(function(t){return '<button class="'+(tab===t[0]?"on":"")+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>'}).join("")}
+function go(t){tab=t;render()}
+function inPer(d){var n=new Date(),x=new Date(d);if(per==="day")return x.toDateString()===n.toDateString();if(per==="month")return x.getMonth()===n.getMonth()&&x.getFullYear()===n.getFullYear();return true}
+function stats(){var ca=0,b=0;S.m.forEach(function(m){if(m.t==="S"&&inPer(m.d)){ca+=m.q*m.pu;b+=m.q*(m.pu-m.pa)}});return{ca:ca,b:b}}
+function render(){nav();var a=document.getElementById("app");a.innerHTML=({dash:vDash,stock:vStock,mvt:vMvt,ben:vBen})[tab]()+(tab==="dash"?"":'<button onclick="printTab()">🖨 Imprimer ce tableau</button>')}
+function vDash(){
+ var val=0,low=[];S.p.forEach(function(p){val+=p.s*p.pa;if(p.s<=p.seuil)low.push(p)});
+ var s=stats();
+ return '<div class="grid"><div class="card"><div class="k">Valeur du stock</div><div class="v">'+f(val)+'</div></div>'+
+ '<div class="card"><div class="k">Produits</div><div class="v">'+S.p.length+'</div></div>'+
+ '<div class="card"><div class="k">Ventes du mois</div><div class="v">'+f((per="month",stats().ca))+'</div></div>'+
+ '<div class="card"><div class="k">Bénéfice du mois</div><div class="v '+(stats().b>=0?"ok":"bad")+'">'+f(stats().b)+'</div></div></div>'+
+ '<div class="card"><b>Alertes stock bas</b>'+(low.length?low.map(function(p){return '<div class="row"><span>'+esc(p.n)+'</span><span class="bad">'+p.s+'</span></div>'}).join(""):'<div class="k">Aucune alerte.</div>')+'</div>'}
+function nc(p,k){return '<td><input type="number" inputmode="decimal" value="'+p[k]+'" onchange="ed(\''+p.id+'\',\''+k+'\',this.value)"></td>'}
+function ed(i,k,v){var p=prod(i);if(!p)return;p[k]=k==="n"?v:(+v||0);save()}
+function addRow(){S.p.push({id:id(),n:"",pa:0,pv:0,s:0,seuil:0});save();render()}
+function vStock(){
+ var r=S.p.map(function(p){return '<tr><td><input value="'+esc(p.n)+'" placeholder="Nom du produit" onchange="ed(\''+p.id+'\',\'n\',this.value)"></td>'+nc(p,"pa")+nc(p,"pv")+nc(p,"s")+nc(p,"seuil")+'<td><button class="s" onclick="delP(\''+p.id+'\')">✕</button></td></tr>'}).join("");
+ return '<div class="card"><b>Tableau des produits</b><div class="k">Saisissez directement dans les cellules : tout est enregistré automatiquement.</div><div class="tbl"><table><thead><tr><th>Nom</th><th>Prix achat</th><th>Prix vente</th><th>Stock</th><th>Seuil alerte</th><th></th></tr></thead><tbody>'+r+'</tbody></table></div><button onclick="addRow()">+ Ajouter une ligne</button></div>'}
+function vStockOld(){
+ return '<div class="card"><b>Nouveau produit</b><input id="n" placeholder="Nom du produit"><input id="pa" type="number" inputmode="decimal" placeholder="Prix d’achat"><input id="pv" type="number" inputmode="decimal" placeholder="Prix de vente"><input id="s" type="number" inputmode="decimal" placeholder="Stock initial"><input id="se" type="number" inputmode="decimal" placeholder="Seuil d’alerte"><button onclick="addP()">Ajouter</button></div>'+
+ '<div class="card"><b>Inventaire</b>'+(S.p.length?S.p.map(function(p){return '<div class="row"><div><div>'+esc(p.n)+'</div><div class="k">Achat '+f(p.pa)+' · Vente '+f(p.pv)+'</div></div><div style="text-align:right"><b class="'+(p.s<=p.seuil?"bad":"")+'">'+p.s+'</b> <button class="s" onclick="delP(\''+p.id+'\')">✕</button></div></div>'}).join(""):'<div class="k">Aucun produit.</div>')+'</div>'}
+function addP(){var n=g("n").trim();if(!n)return alert("Nom requis");S.p.push({id:id(),n:n,pa:+g("pa")||0,pv:+g("pv")||0,s:+g("s")||0,seuil:+g("se")||0});save();render()}
+function delP(i){if(confirm("Supprimer ce produit ?")){S.p=S.p.filter(function(p){return p.id!==i});save();render()}}
+function g(i){return document.getElementById(i).value}
+var cart=[];
+function pad(r){return ("0000"+r).slice(-4)}
+function saleLines(r){return S.m.filter(function(m){return m.r===r})}
+function vMvt(){
+ var opts=S.p.map(function(p){return `<option value="${p.id}">${esc(p.n||"(sans nom)")} (stock ${p.s})</option>`}).join("");
+ var tot=0;
+ var cartH=cart.length?`<div class="card"><b>Vente en cours</b>`+cart.map(function(l,i){var p=prod(l.p);tot+=l.q*l.pu;return `<div class="row"><span>${esc(p?p.n:"")} × ${l.q}</span><span>${f(l.q*l.pu)} <button class="s" onclick="cart.splice(${i},1);render()">✕</button></span></div>`}).join("")+`<div class="row"><b>Total</b><b>${f(tot)}</b></div><input id="cl" placeholder="Nom du client"><button onclick="valSale()">Valider la vente</button></div>`:"";
+ var seen={},h=[];
+ S.m.slice().reverse().forEach(function(m){
+  if(h.length>=40)return;
+  if(m.t==="S"&&m.r){
+   if(seen[m.r])return;seen[m.r]=1;
+   var L=saleLines(m.r),t=0;L.forEach(function(x){t+=x.q*x.pu});
+   h.push(`<div class="row"><div><div>Vente N° ${pad(m.r)}${m.c?" · "+esc(m.c):""}</div><div class="k">${new Date(m.d).toLocaleString("fr-FR")} · ${L.length} article(s)</div><div><button class="s" style="color:var(--pri)" onclick="pdoc(${m.r},'F')">🖨 Facture</button> <button class="s" style="color:var(--pri)" onclick="pdoc(${m.r},'BL')">🖨 Bon de livraison</button></div></div><b>${f(t)}</b></div>`);
+  }else{
+   var p=prod(m.p);
+   h.push(`<div class="row"><div><div>${m.t==="E"?"Entrée":"Sortie"} · ${esc(p?p.n:"(supprimé)")}</div><div class="k">${new Date(m.d).toLocaleString("fr-FR")}</div></div><b>${m.q} × ${f(m.pu)}</b></div>`);
+  }});
+ return `<div class="card"><b>Enregistrer un mouvement</b><select id="mp">${opts}</select><select id="mt"><option value="S">Sortie (vente)</option><option value="E">Entrée (achat / réception)</option></select><input id="mq" type="number" inputmode="decimal" placeholder="Quantité"><input id="mu" type="number" inputmode="decimal" placeholder="Prix unitaire (vide = prix du produit)"><button onclick="addMv()">Ajouter</button></div>`+cartH+`<div class="card"><b>Historique</b>${h.join("")||'<div class="k">Aucun mouvement.</div>'}</div><div class="card"><b>En-tête des documents</b><input id="sh" placeholder="Nom du commerce" value="${esc(S.shop||"")}" onchange="setShop()"><input id="ad" placeholder="Adresse / téléphone" value="${esc(S.addr||"")}" onchange="setShop()"></div>`}
+function setShop(){S.shop=g("sh");S.addr=g("ad");save()}
+function addMv(){
+ var p=prod(g("mp")),t=g("mt"),q=+g("mq"),u=g("mu");
+ if(!p)return alert("Ajoutez d’abord un produit");
+ if(!(q>0))return alert("Quantité invalide");
+ if(t==="S"){
+  var inC=0;cart.forEach(function(l){if(l.p===p.id)inC+=l.q});
+  if(q+inC>p.s)return alert("Stock insuffisant ("+(p.s-inC)+" disponible)");
+  cart.push({p:p.id,q:q,pu:u===""?p.pv:+u});
+ }else{
+  var pu=u===""?p.pa:+u;p.pa=(p.s*p.pa+q*pu)/(p.s+q);p.s+=q;
+  S.m.push({id:id(),d:Date.now(),p:p.id,t:"E",q:q,pu:pu,pa:pu});save();
+ }
+ render()}
+function valSale(){
+ if(!cart.length)return;
+ var cl=g("cl").trim();
+ S.n=(S.n||0)+1;var r=S.n,d=Date.now();
+ cart.forEach(function(l){var p=prod(l.p);p.s-=l.q;S.m.push({id:id(),d:d,p:p.id,t:"S",q:l.q,pu:l.pu,pa:p.pa,r:r,c:cl})});
+ cart=[];save();render();
+ if(confirm("Vente N° "+pad(r)+" enregistrée. Imprimer la facture ?"))pdoc(r,"F")}
+function printDoc(h){
+ var z=document.getElementById("pz");z.innerHTML=h;
+ setTimeout(function(){try{window.print()}catch(e){alert("Impression non disponible sur cet appareil")}},100)}
+window.onafterprint=function(){document.getElementById("pz").innerHTML=""};
+function hdr(t,n,extra){return `<h2 style="margin:0">${esc(S.shop||"Mon commerce")}</h2><div>${esc(S.addr||"")}</div><h3>${t}${n?" N° "+n:""}</h3>${extra||""}`}
+function pdoc(r,k){
+ var L=saleLines(r);if(!L.length)return;
+ var m=L[0],t=0;
+ var rows=L.map(function(l){var p=prod(l.p);t+=l.q*l.pu;return k==="F"?`<tr><td>${esc(p?p.n:"")}</td><td>${l.q}</td><td>${f(l.pu)}</td><td>${f(l.q*l.pu)}</td></tr>`:`<tr><td>${esc(p?p.n:"")}</td><td>${l.q}</td></tr>`}).join("");
+ var info=`<p>Date : ${new Date(m.d).toLocaleDateString("fr-FR")}<br>Client : ${esc(m.c||"—")}</p>`;
+ var head=k==="F"?"<tr><th>Désignation</th><th>Qté</th><th>Prix unitaire</th><th>Total</th></tr>":"<tr><th>Désignation</th><th>Quantité</th></tr>";
+ var foot=k==="F"?`<h3 style="text-align:right">Total à payer : ${f(t)}</h3>`:`<div style="display:flex;justify-content:space-between;margin-top:60px"><div>Signature du livreur</div><div>Signature du client</div></div>`;
+ printDoc(hdr(k==="F"?"FACTURE":"BON DE LIVRAISON",(k==="F"?"F-":"BL-")+pad(r),info)+`<table><thead>${head}</thead><tbody>${rows}</tbody></table>`+foot)}
+function printTab(){
+ var d=new Date().toLocaleDateString("fr-FR"),h="";
+ if(tab==="stock"){
+  var v=0;
+  h=hdr("INVENTAIRE",0,`<p>Date : ${d}</p>`)+`<table><thead><tr><th>Produit</th><th>Prix achat</th><th>Prix vente</th><th>Stock</th><th>Valeur</th></tr></thead><tbody>`+S.p.map(function(p){v+=p.s*p.pa;return `<tr><td>${esc(p.n)}</td><td>${f(p.pa)}</td><td>${f(p.pv)}</td><td>${p.s}</td><td>${f(p.s*p.pa)}</td></tr>`}).join("")+`</tbody></table><h3 style="text-align:right">Valeur totale : ${f(v)}</h3>`;
+ }else if(tab==="mvt"){
+  h=hdr("HISTORIQUE DES MOUVEMENTS",0,`<p>Date : ${d}</p>`)+`<table><thead><tr><th>Date</th><th>Type</th><th>Produit</th><th>Qté</th><th>Prix unitaire</th><th>Total</th></tr></thead><tbody>`+S.m.map(function(m){var p=prod(m.p);return `<tr><td>${new Date(m.d).toLocaleDateString("fr-FR")}</td><td>${m.t==="E"?"Entrée":"Sortie"}${m.r?" (V"+pad(m.r)+")":""}</td><td>${esc(p?p.n:"")}</td><td>${m.q}</td><td>${f(m.pu)}</td><td>${f(m.q*m.pu)}</td></tr>`}).join("")+`</tbody></table>`;
+ }else if(tab==="ben"){
+  var by={},s=stats();
+  S.m.forEach(function(m){if(m.t==="S"&&inPer(m.d)){var o=by[m.p]||(by[m.p]={q:0,ca:0,b:0});o.q+=m.q;o.ca+=m.q*m.pu;o.b+=m.q*(m.pu-m.pa)}});
+  h=hdr("RAPPORT DES BÉNÉFICES",0,`<p>Période : ${({day:"Aujourd’hui",month:"Ce mois",all:"Total"})[per]} (${d})</p>`)+`<table><thead><tr><th>Produit</th><th>Qté vendue</th><th>Chiffre d’affaires</th><th>Bénéfice</th></tr></thead><tbody>`+Object.keys(by).map(function(k){var p=prod(k),o=by[k];return `<tr><td>${esc(p?p.n:"")}</td><td>${o.q}</td><td>${f(o.ca)}</td><td>${f(o.b)}</td></tr>`}).join("")+`</tbody></table><h3 style="text-align:right">CA : ${f(s.ca)} — Bénéfice net : ${f(s.b)}</h3>`;
+ }else return;
+ printDoc(h)}
+function vMvtOld(){
+ var opts=S.p.map(function(p){return '<option value="'+p.id+'">'+esc(p.n||'(sans nom)')+' (stock '+p.s+')</option>'}).join("");
+ var h=S.m.slice().reverse().slice(0,40).map(function(m){var p=prod(m.p);return '<div class="row"><div><div>'+(m.t==="E"?"Entrée":"Sortie")+' · '+esc(p?p.n:"(supprimé)")+'</div><div class="k">'+new Date(m.d).toLocaleString("fr-FR")+'</div></div><div style="text-align:right"><b>'+m.q+' × '+f(m.pu)+'</b></div></div>'}).join("");
+ return '<div class="card"><b>Enregistrer un mouvement</b><select id="mp">'+opts+'</select><select id="mt"><option value="E">Entrée (achat / réception)</option><option value="S">Sortie (vente)</option></select><input id="mq" type="number" inputmode="decimal" placeholder="Quantité"><input id="mu" type="number" inputmode="decimal" placeholder="Prix unitaire (vide = prix du produit)"><button onclick="addM()">Valider</button></div>'+
+ '<div class="card"><b>Historique</b>'+(h||'<div class="k">Aucun mouvement.</div>')+'</div>'}
+function addM(){
+ var p=prod(g("mp")),t=g("mt"),q=+g("mq"),u=g("mu");
+ if(!p)return alert("Ajoutez d’abord un produit");
+ if(!(q>0))return alert("Quantité invalide");
+ if(t==="S"){if(q>p.s)return alert("Stock insuffisant ("+p.s+")");var pu=u===""?p.pv:+u;S.m.push({id:id(),d:Date.now(),p:p.id,t:"S",q:q,pu:pu,pa:p.pa});p.s-=q}
+ else{var pu2=u===""?p.pa:+u;p.pa=(p.s*p.pa+q*pu2)/(p.s+q);p.s+=q;S.m.push({id:id(),d:Date.now(),p:p.id,t:"E",q:q,pu:pu2,pa:pu2})}
+ save();render()}
+function vBen(){
+ var s=stats(),by={};
+ S.m.forEach(function(m){if(m.t==="S"&&inPer(m.d)){var o=by[m.p]||(by[m.p]={q:0,ca:0,b:0});o.q+=m.q;o.ca+=m.q*m.pu;o.b+=m.q*(m.pu-m.pa)}});
+ var rows=Object.keys(by).map(function(k){var p=prod(k),o=by[k];return '<div class="row"><div><div>'+esc(p?p.n:"(supprimé)")+'</div><div class="k">'+o.q+' vendus · CA '+f(o.ca)+'</div></div><b class="'+(o.b>=0?"ok":"bad")+'">'+f(o.b)+'</b></div>'}).join("");
+ return '<div class="card"><select onchange="per=this.value;render()"><option value="day"'+(per==="day"?" selected":"")+'>Aujourd’hui</option><option value="month"'+(per==="month"?" selected":"")+'>Ce mois</option><option value="all"'+(per==="all"?" selected":"")+'>Total</option></select>'+
+ '<div class="grid"><div><div class="k">Chiffre d’affaires</div><div class="v">'+f(s.ca)+'</div></div><div><div class="k">Bénéfice net</div><div class="v '+(s.b>=0?"ok":"bad")+'">'+f(s.b)+'</div></div></div>'+
+ '<div class="k">Marge : '+(s.ca?Math.round(s.b/s.ca*1000)/10:0)+' %</div></div><div class="card"><b>Par produit</b>'+(rows||'<div class="k">Aucune vente sur la période.</div>')+'</div>'}
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+CREER L'APK (Windows / Mac / Linux)
+
+Prerequis (une seule fois) :
+ 1. Installer Node.js  : https://nodejs.org
+ 2. Installer Android Studio : https://developer.android.com/studio
+
+Etapes, dans un terminal ouvert dans ce dossier :
+ 1. npm install
+ 2. npx cap add android
+ 3. npx cap sync
+ 4. npx cap open android      (ouvre Android Studio)
+ 5. Dans Android Studio : menu Build > Build Bundle(s) / APK(s) > Build APK(s)
+ 6. Cliquer "locate" : le fichier est app-debug.apk
+ 7. Copier app-debug.apk sur le telephone et l'installer
+    (autoriser "sources inconnues" si demande).
+
+Pour modifier l'application : editer www/index.html puis refaire "npx cap sync".
